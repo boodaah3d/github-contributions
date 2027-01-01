@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Every year on GitHub</title>
+<meta name="description" content="See every year of a GitHub profile's contributions stacked into one chart.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%230b4a3a' d='M1 1h14v4H1z'/%3E%3Cpath fill='%235cb27c' d='M1 6h14v4H1z'/%3E%3Cpath fill='%23a9d3b0' d='M1 11h14v4H1z'/%3E%3C/svg%3E">
+<style>
+  :root {
+    color-scheme: light dark;
+    --page: #f3f7f5; --ink: #12352d; --muted: #52706a; --error: #a3281c;
+    --level-0: #dfe8e3; --level-1: #a9d3b0; --level-2: #5cb27c; --level-3: #1f8058; --level-4: #0b4a3a;
+    --accent: var(--level-3); --button: var(--level-4); --button-hover: var(--level-3);
+    --tip: var(--ink); --tip-ink: #fff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0d1512; --ink: #e6f0eb; --muted: #93aaa2; --error: #ff8f82;
+      --level-0: #1b2622; --level-1: #17492f; --level-2: #22784c; --level-3: #37ad6c; --level-4: #7be3a0;
+      --accent: #5fcf8f; --button: #1f7a50; --button-hover: #1a6844;
+      --tip: #e6f0eb; --tip-ink: #12352d;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0 auto; max-width: 1080px; padding: clamp(24px, 6vw, 72px) clamp(16px, 4vw, 40px) 64px;
+    background: var(--page); color: var(--ink);
+    font: 400 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif;
+  }
+  :focus-visible { outline: 3px solid var(--level-2); outline-offset: 3px; }
+
+  /* The heading is the form: "Every year of ____ on GitHub" */
+  form { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px; }
+  h1 {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px .3em;
+    margin: 0; font-size: clamp(26px, 4.2vw, 46px); line-height: 1.25; font-weight: 600; letter-spacing: -.015em;
+  }
+  h1 input {
+    width: 8em; max-width: 100%; padding: 0; border: 0; border-bottom: 3px solid var(--level-2); border-radius: 0;
+    background: none; color: var(--accent); font: inherit; letter-spacing: inherit;
+  }
+  h1 input::placeholder { color: var(--muted); opacity: .55; }
+  h1 input:focus { outline: 0; border-color: var(--level-4); }
+  form button {
+    flex: none; width: 36px; height: 36px; padding: 6px; border: 0; border-radius: 4px; background: var(--button); color: #fff;
+    cursor: pointer;
+  }
+  form svg { fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
+  form button:hover { background: var(--button-hover); }
+
+  #status { margin: 32px auto 0; max-width: 60ch; text-align: center; color: var(--muted); }
+  #status.error { color: var(--error); }
+
+  #result { margin-top: clamp(36px, 6vw, 64px); }
+  .summary { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 24px; }
+  .summary img { width: 64px; height: 64px; border-radius: 50%; }
+  .summary a { color: inherit; font-weight: 600; font-size: 20px; text-underline-offset: 3px; }
+  .summary p { margin: 0; line-height: 1.35; }
+  #login { color: var(--muted); }
+
+  svg { display: block; width: 100%; height: auto; }
+  svg text { fill: var(--muted); font-size: 11px; }
+  svg .year { fill: var(--ink); font-size: 18px; font-weight: 700; }
+  rect { fill: var(--level-0); }
+  rect[data-level="1"] { fill: var(--level-1); }
+  rect[data-level="2"] { fill: var(--level-2); }
+  rect[data-level="3"] { fill: var(--level-3); }
+  rect[data-level="4"] { fill: var(--level-4); }
+  rect:hover { stroke: var(--ink); stroke-width: 1.5; }
+
+  #tip {
+    position: fixed; z-index: 1; padding: 5px 10px; border-radius: 4px; pointer-events: none;
+    background: var(--tip); color: var(--tip-ink); font-size: 14px; white-space: nowrap;
+  }
+  @media (max-width: 600px) { /* the chart shrinks to fit, so its labels grow */
+    svg text { font-size: 18px; }
+    svg .year { font-size: 30px; }
+    /* name field fills the first line; "on GitHub" and the button center on the second */
+    form { gap: 12px 8px; }
+    h1 { display: contents; }
+    h1 input { flex: 1 1 calc(100% - 6.8em); width: 0; margin-top: 3px; }
+    form button { margin-left: 4px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <form>
+    <h1>Every year of <input name="user" aria-label="GitHub username or profile link" placeholder="username" required autocomplete="off" autocapitalize="none" spellcheck="false"> on&nbsp;GitHub</h1>
+    <button aria-label="Show chart" title="Show chart">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+    </button>
+  </form>
+  <p id="status" role="status">Enter a GitHub username or paste a profile link to see all of its contribution charts stacked, newest year on top.</p>
+
+  <section id="result" hidden>
+    <div class="summary">
+      <img id="avatar" alt="">
+      <div>
+        <p><a id="name"></a></p>
+        <p id="login"></p>
+        <p id="total"></p>
+      </div>
+    </div>
+    <div id="chart"></div>
+  </section>
+</main>
+<div id="tip" hidden></div>
+
+<script>
+const CELL = 10, STEP = 12, LEFT = 84, TOP = 24, ROW = 7 * STEP + 10, DAY_MS = 864e5;
+const $ = id => document.getElementById(id);
+const form = document.querySelector('form');
+const field = form.elements.user;
+const dayFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' });
+const plural = n => `${n.toLocaleString()} contribution${n === 1 ? '' : 's'}`;
+let pending;
+
+// Accepts "name", "@name" or any github.com/name link.
+const parseUser = text => text.trim()
+  .replace(/^(https?:\/\/)?(www\.)?github\.com\//i, '').replace(/^@/, '').split(/[/?#]/)[0];
+
+function setStatus(text, isError = false) {
+  $('status').textContent = text;
+  $('status').hidden = !text;
+  $('status').classList.toggle('error', isError);
+}
+
+function svgEl(tag, attrs, text = '') {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const key in attrs) node.setAttribute(key, attrs[key]);
+  node.textContent = text;
+  return node;
+}
+
+function weekColumn(year, date) {
+  const jan1 = Date.UTC(year, 0, 1);
+  return Math.floor(((date - jan1) / DAY_MS + new Date(jan1).getUTCDay()) / 7);
+}
+
+function render({ login, name, avatarUrl, years }) {
+  const sum = years.reduce((s, y) => s + y.total, 0);
+  const span = `${years.at(-1).year} to ${years[0].year}`;
+  $('avatar').src = avatarUrl;
+  $('name').textContent = name || login;
+  $('login').textContent = login;
+  $('login').hidden = !name; // without a name, the handle is already the title
+  $('name').href = `https://github.com/${login}`;
+  $('total').textContent = `${plural(sum)}, ${span}`;
+
+  const svg = svgEl('svg', {
+    viewBox: `0 0 ${LEFT + 54 * STEP} ${TOP + years.length * ROW}`,
+    role: 'img',
+    'aria-label': `Contributions by ${login}: ${years.map(y => `${y.year}, ${y.total}`).join('; ')}`,
+  });
+  'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ').forEach((month, m) =>
+    svg.append(svgEl('text', { x: LEFT + weekColumn(years[0].year, Date.UTC(years[0].year, m, 1)) * STEP, y: 14 }, month)));
+
+  years.forEach(({ year, total, days }, i) => {
+    const top = TOP + i * ROW;
+    svg.append(
+      svgEl('text', { x: 0, y: top + 36, class: 'year' }, year),
+      svgEl('text', { x: 0, y: top + 56 }, total.toLocaleString()),
+    );
+    for (const { date, count, level } of days) {
+      const d = new Date(date); // date-only strings parse as UTC
+      const rect = svgEl('rect', {
+        x: LEFT + weekColumn(year, d) * STEP, y: top + d.getUTCDay() * STEP,
+        width: CELL, height: CELL, rx: 2,
+      });
+      Object.assign(rect.dataset, { level, tip: `${plural(count)} on ${dayFormat.format(d)}` });
+      svg.append(rect);
+    }
+  });
+  $('chart').replaceChildren(svg);
+  $('result').hidden = false;
+}
+
+async function load(user) {
+  pending?.abort();
+  const controller = pending = new AbortController();
+  field.value = user;
+  document.title = `${user}: every year on GitHub`;
+  $('result').hidden = true;
+  setStatus(`Loading every year of ${user}…`);
+  try {
+    const res = await fetch(`/api/${encodeURIComponent(user)}`, { signal: controller.signal });
+    const data = await res.json();
+    if (!res.ok) return setStatus(data.error, true);
+    if (!data.years.length) return setStatus(`${user} has no contributions to show yet.`);
+    setStatus('');
+    render(data);
+  } catch (err) {
+    if (err.name !== 'AbortError') setStatus("Couldn't load the chart. Check your connection and try again.", true);
+  }
+}
+
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  const user = parseUser(field.value);
+  if (!user) return setStatus('Enter a GitHub username or profile link.', true);
+  history.pushState(null, '', `?user=${encodeURIComponent(user)}`);
+  load(user);
+});
+
+$('chart').addEventListener('pointerover', event => {
+  const text = event.target.dataset.tip;
+  $('tip').hidden = !text;
+  if (!text) return;
+  $('tip').textContent = text;
+  const cell = event.target.getBoundingClientRect(), tip = $('tip').getBoundingClientRect();
+  $('tip').style.left = `${Math.max(8, Math.min(innerWidth - tip.width - 8, cell.left + cell.width / 2 - tip.width / 2))}px`;
+  $('tip').style.top = `${cell.top > tip.height + 12 ? cell.top - tip.height - 6 : cell.bottom + 6}px`;
+});
+$('chart').addEventListener('pointerleave', () => { $('tip').hidden = true; });
+addEventListener('scroll', () => { $('tip').hidden = true; }, { passive: true });
+
+// Shareable links: /?user=name
+const linkedUser = parseUser(new URLSearchParams(location.search).get('user') || '');
+if (linkedUser) load(linkedUser);
+addEventListener('popstate', () => location.reload());
+</script>
+</body>
+</html>
