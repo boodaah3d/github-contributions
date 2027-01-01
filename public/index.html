@@ -70,6 +70,9 @@
   rect[data-level="4"] { fill: var(--level-4); }
   rect:hover { stroke: var(--ink); stroke-width: 1.5; }
 
+  .note { margin: 24px 0 0; color: var(--muted); font-size: 14px; }
+  .note a { color: var(--accent); text-underline-offset: 3px; }
+
   #tip {
     position: fixed; z-index: 1; padding: 5px 10px; border-radius: 4px; pointer-events: none;
     background: var(--tip); color: var(--tip-ink); font-size: 14px; white-space: nowrap;
@@ -105,6 +108,7 @@
       </div>
     </div>
     <div id="chart"></div>
+    <p class="note">Private contributions only appear if this person has turned them on in GitHub. <a href="https://docs.github.com/en/account-and-profile/how-tos/contribution-settings/manage-visibility-settings-for-private-contributions-and-achievements">How to show yours</a></p>
   </section>
 </main>
 <div id="tip" hidden></div>
