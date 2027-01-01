@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/wrangler/config-schema.json",
-  "name": "contribution-stack",
+  "name": "github-contributions",
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "./public" }
